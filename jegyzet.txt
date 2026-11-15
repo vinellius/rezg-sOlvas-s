@@ -1,0 +1,17 @@
+1. verzió
+
+ESP32 → Python
+Python → CSV mentés
+
+2. verzió
+
+ESP32 → Python
+Python → élő grafikon
+Python → CSV mentés
+
+3. verzió
+
+ESP32 → Python
+Python → élő grafikon
+Python → FFT
+Python → CSV mentés
