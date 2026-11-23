@@ -1,0 +1,20 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Arduino: Refresh ESP32 IntelliSense",
+            "type": "process",
+            "command": "${env:USERPROFILE}\\Downloads\\arduino-cli_1.6.0_Windows_64bit\\arduino-cli.exe",
+            "args": [
+                "compile",
+                "--fqbn",
+                "esp32:esp32:esp32",
+                "--build-path",
+                "${workspaceFolder}\\.vscode\\arduino-build",
+                "--only-compilation-database",
+                "${workspaceFolder}\\accelGyro"
+            ],
+            "problemMatcher": []
+        }
+    ]
+}

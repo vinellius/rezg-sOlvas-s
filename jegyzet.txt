@@ -15,3 +15,9 @@ ESP32 → Python
 Python → élő grafikon
 Python → FFT
 Python → CSV mentés
+
+Dashboard részek: beüzemelés óta eltelt idő
+Karbantartás óta eltelt idő
+Észlelt anomáliák
+Exportálás Excelbe
+Gráfok

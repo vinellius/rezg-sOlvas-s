@@ -1,0 +1,19 @@
+{
+    "configurations": [
+        {
+            "name": "ESP32 Dev Module",
+            "compileCommands": "${workspaceFolder}/.vscode/arduino-build/compile_commands.json",
+            "includePath": [
+                "C:\\Users\\zivat\\Documents\\Arduino\\libraries\\DFRobot_BMI160",
+                "C:\\Users\\zivat\\AppData\\Local\\Arduino15\\packages\\esp32\\hardware\\esp32\\3.3.12\\cores\\esp32",
+                "C:\\Users\\zivat\\AppData\\Local\\Arduino15\\packages\\esp32\\hardware\\esp32\\3.3.12\\variants\\esp32",
+                "C:\\Users\\zivat\\AppData\\Local\\Arduino15\\packages\\esp32\\hardware\\esp32\\3.3.12\\libraries\\Wire\\src",
+                "C:\\Users\\zivat\\AppData\\Local\\Arduino15\\packages\\esp32\\hardware\\esp32\\3.3.12\\libraries\\SPI\\src",
+                "C:\\Users\\zivat\\AppData\\Local\\Arduino15\\packages\\esp32\\tools\\esp32-libs\\3.3.12\\include\\**",
+                "C:\\Users\\zivat\\AppData\\Local\\Arduino15\\packages\\esp32\\tools\\esp32-libs\\3.3.12\\qio_qspi\\include",
+                "${workspaceFolder}/**"
+            ]
+        }
+    ],
+    "version": 4
+}

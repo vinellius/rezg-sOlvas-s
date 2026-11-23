@@ -45,11 +45,17 @@ void loop(){
   //get both accel and gyro data from bmi160
   //parameter accelGyro is the pointer to store the data
   rslt = bmi160.getAccelGyroData(accelGyro);
-Serial.print(accelGyro[3]/16384.0);
-Serial.print(",");
-Serial.print(accelGyro[4]/16384.0);
-Serial.print(",");
-Serial.println(accelGyro[5]/16384.0);
+  if (rslt != BMI160_OK){
+    Serial.print("sensor read error: ");
+    Serial.println(rslt);
+    delay(5);
+    return;
+  }
+  Serial.print(accelGyro[3]/16384.0, 4);
+  Serial.print(",");
+  Serial.print(accelGyro[4]/16384.0, 4);
+  Serial.print(",");
+  Serial.println(accelGyro[5]/16384.0, 4);
 delay(5);
   /*
    * //only read accel data from bmi160

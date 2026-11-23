@@ -1,0 +1,35 @@
+.brand-label {
+    text-align: left;
+    font-size: 2.7rem;
+    font-weight: 700;
+    transform: translateY(-3rem);
+    font-family:'Franklin Gothic Medium', 'Arial Narrow', Arial, sans-serif;
+}
+
+.chart-heading {
+    text-align: center;
+    margin-top: 0;
+}
+
+div[class*="st-key-gallery-big-"] [data-testid="stImage"] {
+    width: 100% !important;
+    max-width: 200px !important;
+}
+
+div[class*="st-key-gallery-big-"] [data-testid="stImage"] img {
+    width: 100% !important;
+    max-width: 100% !important;
+    border-radius: 12px;
+}
+
+div[class*="st-key-gallery-small-"] [data-testid="stImage"] {
+    width: 50px !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+}
+
+div[class*="st-key-gallery-small-"] [data-testid="stImage"] img {
+    width: 100% !important;
+    max-width: 100% !important;
+    border-radius: 8px;
+}
