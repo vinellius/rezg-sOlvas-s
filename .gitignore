@@ -1,1 +1,5 @@
 /readings.db
+
+/readings.db-*
+__pycache__/
+/esp32BMI160wifi/wifiBMI160/secrets.h
