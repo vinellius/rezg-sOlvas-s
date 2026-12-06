@@ -50,6 +50,8 @@ A loggernek és a dashboardnak egyszerre kell futnia. A dashboard csak azt mutat
 | Elem | Mit mutat |
 | --- | --- |
 | Readings today | A mai érvényes, 1 másodperces rekordok száma |
+| Alarm | Csak a dashboard kézi „Ventilátor 1-es fokozaton üzemel” kapcsolójának bekapcsolásakor vizsgálja, hogy a mai tengelyérték kívül esik-e a 2026-12-06-i referenciaátlag ±3 szórás tartományán |
+| Szenzorhiba | Jelez, ha 3 mp-ig nem érkezik csomag, mindhárom tengely legalább 5 mp-ig változatlan, csomag/mintaköz marad ki, vagy bármely tengely eléri a ±1,99 g-t |
 | Vibration now (RMS) | Az utolsó 10 másodperc rezgése a három tengelyre együtt, mg-ban |
 | Measured sample rate | A tényleges mintavételi frekvencia |
 | Live signal | Az utolsó 10 másodperc jele, gravitáció nélkül |
@@ -58,6 +60,7 @@ A loggernek és a dashboardnak egyszerre kell futnia. A dashboard csak azt mutat
 | Last day | Tengelyenkénti rezgés, 15 perces pontokkal |
 
 A hat ventilátorkép és az állapotikonok egyelőre rögzítettek, nem a mérésektől függenek.
+Az app nem érzékeli automatikusan a ventilátor állapotát; a riasztás előtt a kezelőnek kell beállítania a kapcsolót.
 
 ## Adatformátum, adatbázis és számítások
 

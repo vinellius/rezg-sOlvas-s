@@ -62,7 +62,7 @@ class SensorReceiver:
                 pkt["src"] = addr[0]
                 self.q.put_nowait(pkt)
             except (ValueError, KeyError, queue.Full):
-                continue  # hibás vagy túl sok csomag: eldobjuk
+                continue  # hibás vagy túl sok csomag
 
 
 if __name__ == "__main__":

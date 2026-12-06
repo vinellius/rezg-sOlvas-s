@@ -1,20 +1,19 @@
 // FaileD – ESP32 + BMI160, adatküldés WiFin (UDP, JSON)
-// Könyvtár: DFRobot_BMI160 (ugyanaz, amit eddig is használtál)
+// Könyvtár: DFRobot_BMI160 
 #include <WiFi.h>
 #include <WiFiUdp.h>
 #include <Wire.h>
 #include <DFRobot_BMI160.h>
 #include "secrets.h"
 
-// ---- BEÁLLÍTÁSOK ----
 const uint16_t PC_PORT = 5005;
 const char* DEVICE_ID = "fan01";           // ventilátor azonosító (fan01..fan06)
 
-const int8_t I2C_ADDR = 0x69;              // ugyanaz, mint a régi vázlatban
+const int8_t I2C_ADDR = 0x69;              
 
 const int SAMPLE_RATE_HZ = 100;            // a DFRobot könyvtár alap ODR-je 100 Hz
-const int BATCH_SIZE     = 25;             // ennyi minta megy egy csomagban (0,25 s)
-// ---------------------
+const int BATCH_SIZE     = 25;             // csomagonkénti minta (0,25 s)
+
 
 DFRobot_BMI160 bmi160;
 WiFiUDP udp;
@@ -94,7 +93,7 @@ void loop() {
     if (bmi160.getAccelGyroData(accelGyro) != BMI160_OK) {
       return;                              // hibás olvasás: kihagyjuk
     }
-    // a [0..2] a gyro, a [3..5] a gyorsulásmérő (mint a régi vázlatban)
+    // a [0..2] a gyro, a [3..5] a gyorsulásmérő
     buf[idx][0] = accelGyro[3];
     buf[idx][1] = accelGyro[4];
     buf[idx][2] = accelGyro[5];

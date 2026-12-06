@@ -8,7 +8,7 @@ from collections import deque
 from datetime import datetime, timedelta
 from pathlib import Path
 
-RAW_KEEP_SECONDS = 60  # ennyi ideig őrizzük a nyers mintákat az élő grafikonhoz
+RAW_KEEP_SECONDS = 60  #a "samples" tábla ennyi másodpercnyi mintát tartalmaz
 
 
 def is_sensor_fault(sample):
@@ -18,7 +18,7 @@ def is_sensor_fault(sample):
 
 def open_database(db_path):
     connection = sqlite3.connect(db_path, timeout=5)
-    connection.execute("PRAGMA journal_mode=WAL")  # a dashboard írás közben is olvashat
+    connection.execute("PRAGMA journal_mode=WAL")  
     connection.execute(
         """
         CREATE TABLE IF NOT EXISTS readings (
@@ -29,7 +29,7 @@ def open_database(db_path):
         )
         """
     )
-    # vx, vy, vz: rezgés (szórás a másodperc átlaga körül, g). A régi sorokban NULL.
+    # vx, vy, vz: rezgés (szórás a másodperc átlaga körül, g). 
     columns = {row[1] for row in connection.execute("PRAGMA table_info(readings)")}
     for column in ("vx", "vy", "vz"):
         if column not in columns:
@@ -90,13 +90,13 @@ def main():
 
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.bind((args.host, args.port))
-    sock.settimeout(1)  # így a Ctrl+C és a másodperc-váltás adat nélkül is működik
+    sock.settimeout(1)  # Ctrl+C és a másodperc-váltás adat nélkül is működik
 
     bucket = None
-    second = []  # az aktuális másodperc mintái
-    last_device_t = {}  # eszközönként az előző csomag "t" mezője (ms)
+    second = []  
+    last_device_t = {}  
     periods = {}  # eszközönként a legutóbb mért mintavételi idők (s)
-    faulty = set()  # a jelenleg hibás szenzorú eszközök
+    faulty = set()  
     try:
         print(
             f"Listening on UDP {args.host}:{args.port}; saving one-second statistics "
@@ -130,8 +130,8 @@ def main():
             except (ValueError, KeyError, TypeError, AttributeError, ZeroDivisionError):
                 continue
 
-            # A névleges "fs" helyett a csomagok közti időből mérjük a valódi mintavételt
-            # (a medián az elveszett csomagokat is kiszűri).
+            # csomagok közti időből mérjük a valódi mintavételt
+            # medián az elveszett csomagokat is kiszűri
             device_t = packet.get("t")
             if n and isinstance(device_t, (int, float)):
                 history = periods.setdefault(device, deque(maxlen=21))
@@ -151,8 +151,7 @@ def main():
                 if len(values) != 3 or not all(math.isfinite(v) for v in values):
                     continue
 
-                # a hibás minta a "samples" táblába bekerül (a dashboard ebből jelzi a hibát),
-                # de a statisztikába és a CSV-be nem
+                # hibás minta a "samples" táblába bekerül (a dashboard ebből jelzi a hibát) de a statisztikába és a CSV-be nem
                 fault = is_sensor_fault(sample)
                 if fault != (device in faulty):
                     faulty.symmetric_difference_update({device})

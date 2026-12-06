@@ -40,13 +40,18 @@ st.markdown('<h2 class="chart-heading">BMI160 Dashboard</h2>', unsafe_allow_html
 AXES = ["X", "Y", "Z"]
 LIVE_SECONDS = 10
 TIME_FORMAT = "%Y-%m-%d %H:%M:%S"
+BASELINE_DATE = "2026-12-06"
+ALARM_SIGMAS = 3
+PACKET_TIMEOUT_SECONDS = 3
+CONSTANT_SIGNAL_SECONDS = 5
+SATURATION_LIMIT_G = 1.99
 
 
 def line_chart(frame, y_title):
     data = frame.rename_axis("time").reset_index().melt("time", var_name="axis", value_name="value")
     chart = (
         alt.Chart(data)
-        .mark_line(point=len(frame) <= 30)  # egyetlen pontból nem rajzolódna vonal
+        .mark_line(point=len(frame) <= 30)  
         .encode(
             x=alt.X("time:T", title=None, axis=alt.Axis(format="%H:%M:%S")),
             y=alt.Y("value:Q", title=y_title),
@@ -56,11 +61,59 @@ def line_chart(frame, y_title):
     st.altair_chart(chart, width="stretch")
 
 
+def detect_sensor_errors(raw, now_timestamp):
+    if raw.empty:
+        return ["Nem érkezik adatcsomag a szenzortól."]
+
+    ordered = raw.sort_values("t")
+    values = ordered[["ax", "ay", "az"]].astype(float)
+    errors = []
+
+    if now_timestamp - ordered["t"].iloc[-1] > PACKET_TIMEOUT_SECONDS:
+        errors.append(
+            f"Nem érkezett új adatcsomag {PACKET_TIMEOUT_SECONDS} másodperce."
+        )
+
+    lsb = values * 16384
+    latest = lsb.iloc[-1]
+    if latest.eq(0).all() or latest.eq(-1).all():
+        errors.append("A BMI160 nem válaszol (érvénytelen, állandó tengelyérték).")
+
+    recent = ordered.loc[ordered["t"] >= now_timestamp - CONSTANT_SIGNAL_SECONDS]
+    recent_values = recent[["ax", "ay", "az"]].astype(float)
+    if (
+        len(recent_values) >= 2
+        and recent["t"].iloc[-1] - recent["t"].iloc[0] >= CONSTANT_SIGNAL_SECONDS - 0.5
+        and recent_values.nunique().eq(1).all()
+    ):
+        errors.append(
+            f"Mindhárom tengely változatlan legalább {CONSTANT_SIGNAL_SECONDS} másodperce."
+        )
+
+    saturated = values.abs().ge(SATURATION_LIMIT_G).any()
+    if saturated.any():
+        axes = ", ".join(axis.upper() for axis in values.columns[saturated])
+        errors.append(
+            f"Mérési tartomány telítődik: {axes} tengely elérte a ±{SATURATION_LIMIT_G:.2f} g határt."
+        )
+
+    intervals = ordered["t"].diff().dropna()
+    typical_interval = intervals[intervals > 0].median()
+    if pd.notna(typical_interval):
+        gap_limit = max(0.1, typical_interval * 5)
+        if intervals.gt(gap_limit).any():
+            errors.append(
+                f"Hiányzó adatcsomag: {intervals.max():.2f} mp-es mintaköz észlelhető."
+            )
+
+    return errors
+
+
 @st.fragment(run_every=1)
 def show_live_readings():
     db_path = Path(__file__).parent / "readings.db"
     if not db_path.exists():
-        st.info("No database yet. Start udpLogger.py to collect today's data.")
+        st.error("Szenzorhiba: nincs adatbázis/adatfolyam.")
         return
 
     now = datetime.now()
@@ -69,7 +122,7 @@ def show_live_readings():
         with closing(sqlite3.connect(db_path, timeout=5)) as connection:
             df = pd.read_sql_query(
                 """
-                SELECT timestamp, vx, vy, vz
+                SELECT timestamp, ax, ay, az, vx, vy, vz
                 FROM readings
                 WHERE timestamp >= ? AND timestamp < ? AND vx + vy + vz > 0
                 ORDER BY timestamp
@@ -78,6 +131,20 @@ def show_live_readings():
                 params=(
                     today.strftime(TIME_FORMAT),
                     (today + timedelta(days=1)).strftime(TIME_FORMAT),
+                ),
+            )
+            baseline = pd.read_sql_query(
+                """
+                SELECT ax, ay, az
+                FROM readings
+                WHERE timestamp >= ? AND timestamp < ? AND vx + vy + vz > 0
+                """,
+                connection,
+                params=(
+                    f"{BASELINE_DATE} 00:00:00",
+                    (
+                        datetime.strptime(BASELINE_DATE, "%Y-%m-%d") + timedelta(days=1)
+                    ).strftime(TIME_FORMAT),
                 ),
             )
             raw = pd.read_sql_query(
@@ -89,20 +156,63 @@ def show_live_readings():
         st.info("The database has no vibration data yet. Start udpLogger.py.")
         return
 
-    # rezgés mg-ban; a régi (csak átlagot tartalmazó) sorokat kihagyjuk
+    # rezgés mg-ban
     df["timestamp"] = pd.to_datetime(df["timestamp"], errors="coerce")
-    vibration = df.dropna().set_index("timestamp").astype(float) * 1000
+    valid_readings = df.dropna(subset=["timestamp", "ax", "ay", "az", "vx", "vy", "vz"])
+    axis_readings = (
+        valid_readings.set_index("timestamp")[["ax", "ay", "az"]]
+        .astype(float)
+        .sort_index()
+    )
+    vibration = valid_readings.set_index("timestamp")[["vx", "vy", "vz"]].astype(float) * 1000
     vibration.columns = AXES
+    sensor_errors = detect_sensor_errors(raw, now.timestamp())
+    for error in sensor_errors:
+        st.error(f"Szenzorhiba: {error}")
 
-    # ha a szenzor nem válaszol, mindhárom tengely pontosan -1 vagy 0 LSB
+    fan_level_one = st.toggle(
+        "Ventilátor 1-es fokozaton üzemel",
+        value=False,
+        key="fan_level_one",
+        help="Kapcsold be a referenciaalapú riasztás engedélyezéséhez.",
+    )
+
+    if not fan_level_one:
+        st.info("A riasztás ki van kapcsolva, mert a ventilátor kikapcsolt állapotúként van megadva.")
+    elif sensor_errors:
+        st.info("A rezgésriasztás szenzorhiba miatt most nem értékelhető.")
+    elif len(baseline) < 2:
+        st.warning(f"Alarm baseline unavailable: need valid readings from {BASELINE_DATE}.")
+    elif not axis_readings.empty:
+        baseline_mean = baseline[["ax", "ay", "az"]].mean()
+        baseline_std = baseline[["ax", "ay", "az"]].std(ddof=0)
+        limits = baseline_std * ALARM_SIGMAS
+        outside = axis_readings.sub(baseline_mean).abs().gt(limits)
+        alarm_rows = outside.any(axis=1)
+
+        if alarm_rows.any():
+            alarm_time = alarm_rows[alarm_rows].index[-1]
+            alarm_axes = outside.loc[alarm_time]
+            alarm_details = ", ".join(
+                f"{axis.upper()}={axis_readings.loc[alarm_time, axis]:.4f} g "
+                f"(reference {baseline_mean[axis]:.4f} ± {limits[axis]:.4f} g)"
+                for axis in ("ax", "ay", "az")
+                if alarm_axes[axis]
+            )
+            st.error(
+                f"VIBRATION ALARM: measurement outside the {ALARM_SIGMAS}σ "
+                f"baseline from {BASELINE_DATE} at {alarm_time:%H:%M:%S}. "
+                f"{alarm_details}"
+            )
+        else:
+            st.success(
+                f"All readings today are within ±{ALARM_SIGMAS}σ of the "
+                f"{BASELINE_DATE} baseline."
+            )
+
     lsb = raw[["ax", "ay", "az"]].astype(float) * 16384
-    fault = (lsb["ax"] == lsb["ay"]) & (lsb["ay"] == lsb["az"]) & lsb["ax"].isin([-1.0, 0.0])
-    if not raw.empty and fault.iloc[-1]:
-        st.error(
-            "Sensor not responding: the ESP32 is sending, but the BMI160 returns no data. "
-            "Check the sensor wiring and power, then reset the ESP32."
-        )
-    raw = raw[~fault]
+    invalid_sample = lsb.eq(0).all(axis=1) | lsb.eq(-1).all(axis=1)
+    raw = raw[~invalid_sample]
 
     # élő jel mg-ban, a gravitáció (átlag) levonásával
     wave = raw[["ax", "ay", "az"]].astype(float) * 1000
