@@ -178,11 +178,11 @@ def show_live_readings():
     )
 
     if not fan_level_one:
-        st.info("A riasztás ki van kapcsolva, mert a ventilátor kikapcsolt állapotúként van megadva.")
+        st.info("A ventilátor kikapcsolt állapotban van.")
     elif sensor_errors:
-        st.info("A rezgésriasztás szenzorhiba miatt most nem értékelhető.")
+        st.info("Szenzorhiba.")
     elif len(baseline) < 2:
-        st.warning(f"Alarm baseline unavailable: need valid readings from {BASELINE_DATE}.")
+        st.warning(f"Nincs érvényes mérés a(z) {BASELINE_DATE} napról.")
     elif not axis_readings.empty:
         baseline_mean = baseline[["ax", "ay", "az"]].mean()
         baseline_std = baseline[["ax", "ay", "az"]].std(ddof=0)
@@ -200,15 +200,11 @@ def show_live_readings():
                 if alarm_axes[axis]
             )
             st.error(
-                f"VIBRATION ALARM: measurement outside the {ALARM_SIGMAS}σ "
-                f"baseline from {BASELINE_DATE} at {alarm_time:%H:%M:%S}. "
+                f"REZGÉS RIASZTÁS: mérés kívülesik a referencialap ({BASELINE_DATE}) ±{ALARM_SIGMAS}σ-os tartományán."
+                f"A riasztás időpontja: {alarm_time:%H:%M:%S}. "
                 f"{alarm_details}"
             )
-        else:
-            st.success(
-                f"All readings today are within ±{ALARM_SIGMAS}σ of the "
-                f"{BASELINE_DATE} baseline."
-            )
+        
 
     lsb = raw[["ax", "ay", "az"]].astype(float) * 16384
     invalid_sample = lsb.eq(0).all(axis=1) | lsb.eq(-1).all(axis=1)
@@ -220,30 +216,30 @@ def show_live_readings():
     wave.columns = AXES
 
     left, middle, right = st.columns(3)
-    left.metric("Readings today (1-second)", len(df))
+    left.metric("Mai minta olvasások (1 másodpercenként)", len(df))
     if len(raw) < 2:
-        middle.metric("Vibration now (RMS)", "no signal")
-        right.metric("Measured sample rate", "no signal")
+        middle.metric("Jelenlegi rezgés (RMS)", "no signal")
+        right.metric("Mért mintavételi frekvencia", "no signal")
     else:
         rms = (wave ** 2).sum(axis=1).mean() ** 0.5
         rate = (len(raw) - 1) / max(raw["t"].iloc[-1] - raw["t"].iloc[0], 0.001)
-        middle.metric("Vibration now (RMS)", f"{rms:.1f} mg")
-        right.metric("Measured sample rate", f"{rate:.0f} Hz")
+        middle.metric("Jelenlegi rezgés (RMS)", f"{rms:.1f} mg")
+        right.metric("Mért mintavételi frekvencia", f"{rate:.0f} Hz")
 
-    st.subheader(f"Live signal (last {LIVE_SECONDS} seconds, gravity removed)")
+    st.subheader(f"Élő jel (utolsó {LIVE_SECONDS} másodperc, gravitáció eltávolítva)")
     if raw.empty:
-        st.caption("No valid samples. Check the sensor and that udpLogger.py is running.")
+        st.caption("Nincs érvényes minta. Ellenőrizze a szenzort és, hogy az udpLogger.py fut-e.")
     else:
         local_zone = now.astimezone().tzinfo
         wave.index = (
             pd.to_datetime(raw["t"], unit="s", utc=True).dt.tz_convert(local_zone).dt.tz_localize(None)
         )
-        line_chart(wave, "Acceleration (mg)")
+        line_chart(wave, "Gyorsulás (mg)")
 
     chart_windows = [
-        ("Vibration, last minute (1-second RMS)", pd.Timedelta(minutes=1), "1s"),
-        ("Vibration, last hour (1-minute RMS)", pd.Timedelta(hours=1), "1min"),
-        ("Vibration, last day (15-minute RMS)", pd.Timedelta(days=1), "15min"),
+        ("Rezgés, utolsó perc (1-másodperces RMS)", pd.Timedelta(minutes=1), "1s"),
+        ("Rezgés, utolsó óra (1-perces RMS)", pd.Timedelta(hours=1), "1min"),
+        ("Rezgés, utolsó nap (15-perces RMS)", pd.Timedelta(days=1), "15min"),
     ]
     for title, duration, interval in chart_windows:
         st.subheader(title)
@@ -252,7 +248,7 @@ def show_live_readings():
         # az RMS értékeket négyzetes középpel átlagoljuk
         chart_data = (recent ** 2).resample(interval, origin=window_start).mean().dropna(how="all") ** 0.5
         if chart_data.empty:
-            st.caption("No readings in this time window yet.")
+            st.caption("Nincs adat ebben az időablakban.")
         else:
             line_chart(chart_data, "RMS (mg)")
 
