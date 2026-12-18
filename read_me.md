@@ -4,7 +4,7 @@ Utoljára frissítve: 2026-11-29
 
 ## Áttekintés
 
-A FaileD egy ventilátor rezgését méri, és élőben mutatja egy webes dashboardon. A cél a meghibásodás korai észrevétele; automatikus hibafelismerés még nincs benne.
+A FaileD egy ventilátor rezgését méri, és élőben mutatja egy webes dashboardon. A cél a meghibásodás korai észrevétele.
 
 ```
 BMI160 szenzor          3 tengelyű gyorsulás, ±2 g
@@ -68,7 +68,7 @@ A szenzor nyers egész számokat ad; ±2 g tartományban 16384 egység (LSB) fel
 
 ### UDP-csomag
 
-Egy JSON-üzenet, itt két mintára rövidítve (élesben 25 van benne):
+Egy JSON-üzenet, itt két mintára rövidítve (élesben 25):
 
 ```json
 {"id":"fan01","t":388243,"fs":100,"a":[[-15476,6088,1766],[-15536,6182,1923]]}
@@ -90,7 +90,7 @@ Egy JSON-üzenet, itt két mintára rövidítve (élesben 25 van benne):
 
 A régebbi sorokban a `vx`, `vy`, `vz` üres, ezeket a grafikonok kihagyják.
 
-### Miért nem az átlagot rajzoljuk
+### Szórás számolása
 
 A rezgés a nyugalmi érték körül ing, ezért az átlagolás kioltja, és lényegében csak a gravitáció marad. A program ezért az átlagtól való eltérést (szórást) számolja tengelyenként:
 
@@ -110,12 +110,12 @@ Napi használathoz elég a két Python-programot elindítani, és áramot adni a
 
 ### Egyszeri előkészítés
 
-1. Telepítsd a Python-csomagokat (ezen a gépen a Python 3.15-ben vannak meg):
+1. Python-csomagok telepítése:
 
        py -3.15 -m pip install streamlit pandas altair numpy
 
-2. Készítsd el a helyi konfigurációt: másold az `esp32BMI160wifi/wifiBMI160/secrets.example.h` fájlt `secrets.h` néven ugyanabba a mappába. Töltsd ki a WiFi nevét, jelszavát és a logger gépének helyi IP-címét. A `secrets.h` fájlt a Git figyelmen kívül hagyja; a firmware a fordításkor beolvassa.
-3. Töltsd fel a firmware-t Arduino IDE-vel vagy a `bin\arduino-cli.exe` programmal (ESP32 Dev Module, `esp32:esp32:esp32`).
+2. Helyi konfigurációt:  `secrets.h` : WiFi neve, jelszava és a logger gépének helyi IP-címe A `secrets.h` fájlt a Git figyelmen kívül hagyja; a firmware a fordításkor beolvassa.
+3. Firmware feltöltése Arduino IDE-vel vagy a `bin\arduino-cli.exe` programmal (ESP32 Dev Module, `esp32:esp32:esp32`).
 
 ### Indítás
 
@@ -143,30 +143,13 @@ A dashboard címe: `http://localhost:8501`. Leállítás: `Ctrl+C` mindkét term
 
 A dashboard a hibafelismerésnél 16384-es osztót feltételez. Más `--divisor` esetén az `app.py`-t is módosítani kell.
 
-## Hibaelhárítás
-
-Először azt ellenőrizd, fut-e a logger, és mit ír ki.
-
-| Jelenség | Valószínű ok | Teendő |
-| --- | --- | --- |
-| „no signal” a dashboardon | Nem fut a logger, vagy nem érkezik adat | Indítsd el az `udpLogger.py`-t; ellenőrizd az ESP32 áramellátását és a WiFit |
-| Fut a logger, de nincs adat | Megváltozott a gép IP-címe, más hálózaton van, vagy a tűzfal blokkol | Nézd meg `ipconfig` paranccsal, egyezik-e a `PC_IP`; engedélyezd az 5005-ös UDP-portot |
-| A logger induláskor porthibával leáll | Másik program használja az 5005-ös portot | Állítsd le a másik loggert vagy a `wifiReceiver.py`-t |
-| „Sensor not responding” | A BMI160 nem válaszol az I2C-n | Ellenőrizd a vezetékeket és a tápot, majd húzd ki és dugd vissza az ESP32-t |
-| A hiba a ventilátor bekapcsolásakor jön | Laza vezeték, tápfeszültség-esés vagy motorzaj | Rögzítsd vagy forraszd a vezetékeket; próbáld a szenzort a ventilátorról levéve; külön táp, kondenzátor |
-
-A ventilátoros hibát 2026. november 28-án figyeltük meg: bekapcsolás után a szenzor minden tengelyen -1-et adott. A pontos ok még nincs igazolva.
 
 ## Ismert korlátok és teendők
 
-A legfontosabb korlát a mintavétel: a beállított 100 Hz helyett kb. 43 Hz.
 
-- [ ] **Mintavétel:** 43 Hz mellett csak kb. 21 Hz alatti rezgés mérhető helyesen. A valószínű ok, hogy a szenzorkönyvtár minden olvasásnál várakozik; közvetlen regiszterolvasás kellene.
 - [ ] **Szenzorhiba:** a firmware nem veszi észre, és nem indítja újra a szenzort.
 - [x] **WiFi-adatok:** a WiFi-jelszó és az IP-cím helyi `secrets.h` fájlba került, amelyet a Git figyelmen kívül hagy.
-- [ ] **Ventilátorállapot:** a hat ikon nem a méréseket mutatja, és a dashboard nem választja szét az eszközöket. Több szenzornál az adataik összekeverednének.
 - [ ] **Napi grafikon:** csak az éjfél óta mért adatokat mutatja, az utolsó óra grafikonja is.
 - [ ] **Hibafelismerés:** nincs riasztási küszöb és frekvenciaelemzés (FFT).
-- [ ] **Adatvesztés:** az UDP nem küldi újra az elveszett csomagokat.
 
 A tervben szerepel még: beüzemelés és karbantartás óta eltelt idő, észlelt anomáliák, Excel-export.
